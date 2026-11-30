@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpendWise – Personal Expense Analyzer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-gray-50 font-sans text-gray-800">
+
+  <!-- Mobile overlay -->
+  <div id="sidebar-overlay" class="fixed inset-0 bg-black/40 z-20 hidden" onclick="closeSidebar()"></div>
+
+  <div class="flex h-screen overflow-hidden">
+
+    <!-- ===== SIDEBAR ===== -->
+    <aside id="sidebar" class="sidebar w-64 bg-white border-r border-gray-200 flex flex-col fixed h-full z-30 transition-transform duration-300">
+      <!-- Brand -->
+      <div class="p-6 border-b border-gray-100">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-green-500 flex items-center justify-center">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
+          <div>
+            <p class="font-bold text-gray-900 text-sm leading-tight">SpendWise</p>
+            <p class="text-xs text-gray-400">Expense Analyzer</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Nav -->
+      <nav class="flex-1 p-4 space-y-1 overflow-y-auto">
+        <button onclick="showSection('dashboard')" class="nav-btn active w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h7v7H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 18h7v3H3z"/></svg>
+          Dashboard
+        </button>
+        <button onclick="showSection('transactions')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+          Transaksi
+        </button>
+        <button onclick="showSection('budget')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg>
+          Anggaran
+        </button>
+        <button onclick="showSection('insights')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+          Insights
+        </button>
+      </nav>
+
+      <!-- Footer -->
+      <div class="p-4 border-t border-gray-100">
+        <p class="text-xs text-gray-400 text-center">Data tersimpan di browser</p>
+      </div>
+    </aside>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="main-content flex-1 overflow-y-auto ml-64">
+
+      <!-- Top bar -->
+      <header class="sticky top-0 bg-white/80 backdrop-blur border-b border-gray-200 z-10 px-6 py-4 flex items-center justify-between">
+        <button id="menu-btn" onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg hover:bg-gray-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div>
+          <h1 id="page-title" class="text-lg font-bold text-gray-900">Dashboard</h1>
+          <p class="text-xs text-gray-400" id="page-subtitle">Ringkasan pengeluaran Anda</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="header-month-label" class="text-xs bg-green-50 text-green-700 px-3 py-1 rounded-full font-medium"></span>
+        </div>
+      </header>
+
+      <!-- ===== SECTION: DASHBOARD ===== -->
+      <section id="section-dashboard" class="p-6 space-y-6">
+
+        <!-- Month filter -->
+        <div class="flex flex-wrap gap-3 items-center">
+          <label class="text-sm font-medium text-gray-600">Tampilkan bulan:</label>
+          <input type="month" id="dashboard-month" class="input-field text-sm px-3 py-1.5" />
+          <button onclick="resetDashboardMonth()" class="text-xs text-green-600 hover:text-green-800 font-medium">Reset (Semua)</button>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="kpi-card bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
+            <div class="flex items-start justify-between">
+              <div>
+                <p class="text-xs text-gray-500 font-medium mb-1">Total Pengeluaran</p>
+                <p class="text-xl font-bold text-gray-900" id="kpi-total">Rp 0</p>
+              </div>
+              <div class="w-9 h-9 bg-green-50 rounded-xl flex items-center justify-center">
+                <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </div>
+            </div>
+          </div>
+          <div class="kpi-card bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
+            <div class="flex items-start justify-between">
+              <div>
+                <p class="text-xs text-gray-500 font-medium mb-1">Jumlah Transaksi</p>
+                <p class="text-xl font-bold text-gray-900" id="kpi-count">0</p>
+              </div>
+              <div class="w-9 h-9 bg-blue-50 rounded-xl flex items-center justify-center">
+                <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+              </div>
+            </div>
+          </div>
+          <div class="kpi-card bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
+            <div class="flex items-start justify-between">
+              <div>
+                <p class="text-xs text-gray-500 font-medium mb-1">Rata-rata / Transaksi</p>
+                <p class="text-xl font-bold text-gray-900" id="kpi-avg">Rp 0</p>
+              </div>
+              <div class="w-9 h-9 bg-purple-50 rounded-xl flex items-center justify-center">
+                <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+              </div>
+            </div>
+          </div>
+          <div class="kpi-card bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
+            <div class="flex items-start justify-between">
+              <div>
+                <p class="text-xs text-gray-500 font-medium mb-1">Kategori Terbesar</p>
+                <p class="text-xl font-bold text-gray-900 truncate max-w-[120px]" id="kpi-top-cat">–</p>
+              </div>
+              <div class="w-9 h-9 bg-amber-50 rounded-xl flex items-center justify-center">
+                <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts row 1 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
+            <h3 class="text-sm font-semibold text-gray-700 mb-4">Distribusi per Kategori</h3>
+            <div class="chart-container-sm flex items-center justify-center">
+              <canvas id="donutChart"></canvas>
+            </div>
+            <div id="donut-empty" class="hidden text-center py-8 text-gray-400 text-sm">Belum ada data transaksi</div>
+          </div>
+          <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
+            <h3 class="text-sm font-semibold text-gray-700 mb-4">Pengeluaran per Kategori</h3>
+            <div class="chart-container-sm">
+              <canvas id="barChart"></canvas>
+            </div>
+            <div id="bar-empty" class="hidden text-center py-8 text-gray-400 text-sm">Belum ada data transaksi</div>
+          </div>
+        </div>
+
+        <!-- Chart row 2 — trend -->
+        <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
+          <h3 class="text-sm font-semibold text-gray-700 mb-4">Tren Pengeluaran dari Waktu ke Waktu</h3>
+          <div class="chart-container-lg">
+            <canvas id="lineChart"></canvas>
+          </div>
+          <div id="line-empty" class="hidden text-center py-8 text-gray-400 text-sm">Belum ada data transaksi</div>
+        </div>
+
+      </section>
+
+      <!-- ===== SECTION: TRANSACTIONS ===== -->
+      <section id="section-transactions" class="p-6 space-y-6 hidden">
+
+        <!-- Add / Edit Form -->
+        <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+          <h3 class="text-sm font-semibold text-gray-700 mb-4" id="form-title">Tambah Transaksi</h3>
+          <form id="transaction-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label class="form-label">Tanggal</label>
+              <input type="date" id="f-date" class="input-field w-full" required />
+            </div>
+            <div>
+              <label class="form-label">Nama Transaksi</label>
+              <input type="text" id="f-name" class="input-field w-full" placeholder="mis. Makan siang" required />
+            </div>
+            <div>
+              <label class="form-label">Kategori</label>
+              <select id="f-category" class="input-field w-full" required>
+                <option value="">-- Pilih Kategori --</option>
+                <option>Makanan dan Minuman</option>
+                <option>Transportasi</option>
+                <option>Belanja</option>
+                <option>Pendidikan</option>
+                <option>Hiburan</option>
+                <option>Kesehatan</option>
+                <option>Tagihan</option>
+                <option>Lainnya</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Nominal (Rp)</label>
+              <input type="number" id="f-amount" class="input-field w-full" placeholder="mis. 25000" min="1" required />
+            </div>
+            <div class="sm:col-span-2 lg:col-span-4 flex gap-3">
+              <button type="submit" class="btn-primary px-5 py-2 rounded-xl text-sm font-medium" id="form-submit-btn">Tambah Transaksi</button>
+              <button type="button" onclick="cancelEdit()" id="cancel-btn" class="hidden btn-secondary px-5 py-2 rounded-xl text-sm font-medium">Batal</button>
+            </div>
+          </form>
+          <p id="form-error" class="mt-2 text-xs text-red-500 hidden"></p>
+        </div>
+
+        <!-- Filter bar -->
+        <div class="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm flex flex-wrap gap-3 items-end">
+          <div>
+            <label class="form-label">Filter Tanggal Mulai</label>
+            <input type="date" id="filter-date-start" class="input-field" oninput="renderTransactionTable()" />
+          </div>
+          <div>
+            <label class="form-label">Filter Tanggal Akhir</label>
+            <input type="date" id="filter-date-end" class="input-field" oninput="renderTransactionTable()" />
+          </div>
+          <div>
+            <label class="form-label">Filter Kategori</label>
+            <select id="filter-category" class="input-field" onchange="renderTransactionTable()">
+              <option value="">Semua Kategori</option>
+              <option>Makanan dan Minuman</option>
+              <option>Transportasi</option>
+              <option>Belanja</option>
+              <option>Pendidikan</option>
+              <option>Hiburan</option>
+              <option>Kesehatan</option>
+              <option>Tagihan</option>
+              <option>Lainnya</option>
+            </select>
+          </div>
+          <button onclick="clearFilters()" class="btn-secondary px-4 py-2 rounded-xl text-sm font-medium">Reset Filter</button>
+        </div>
+
+        <!-- Transaction table -->
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-gray-50 border-b border-gray-100">
+                <tr>
+                  <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Tanggal</th>
+                  <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Nama</th>
+                  <th class="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Kategori</th>
+                  <th class="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Nominal</th>
+                  <th class="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="transaction-tbody">
+                <!-- Filled by JS -->
+              </tbody>
+            </table>
+          </div>
+          <div id="table-empty" class="text-center py-12 text-gray-400 text-sm hidden">
+            <svg class="w-10 h-10 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            Belum ada transaksi. Tambahkan transaksi pertama Anda!
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ===== SECTION: BUDGET ===== -->
+      <section id="section-budget" class="p-6 space-y-6 hidden">
+        <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm max-w-lg">
+          <h3 class="text-sm font-semibold text-gray-700 mb-4">Atur Anggaran Bulanan</h3>
+          <div class="space-y-4">
+            <div>
+              <label class="form-label">Bulan</label>
+              <input type="month" id="budget-month-input" class="input-field w-full" />
+            </div>
+            <div>
+              <label class="form-label">Anggaran (Rp)</label>
+              <input type="number" id="budget-amount-input" class="input-field w-full" placeholder="mis. 1500000" min="1" />
+            </div>
+            <button onclick="saveBudget()" class="btn-primary px-5 py-2 rounded-xl text-sm font-medium w-full">Simpan Anggaran</button>
+            <p id="budget-save-msg" class="text-xs text-green-600 hidden">Anggaran berhasil disimpan!</p>
+          </div>
+        </div>
+
+        <div id="budget-summary" class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm max-w-lg hidden">
+          <h3 class="text-sm font-semibold text-gray-700 mb-4">Ringkasan Anggaran <span id="budget-summary-month" class="text-green-600"></span></h3>
+          <div class="space-y-3">
+            <div class="flex justify-between text-sm">
+              <span class="text-gray-500">Anggaran</span>
+              <span class="font-semibold" id="b-budget">Rp 0</span>
+            </div>
+            <div class="flex justify-between text-sm">
+              <span class="text-gray-500">Total Pengeluaran</span>
+              <span class="font-semibold" id="b-spent">Rp 0</span>
+            </div>
+            <div class="flex justify-between text-sm">
+              <span class="text-gray-500">Sisa Anggaran</span>
+              <span class="font-semibold" id="b-remaining">Rp 0</span>
+            </div>
+            <div class="mt-2">
+              <div class="flex justify-between text-xs text-gray-400 mb-1">
+                <span>Penggunaan</span>
+                <span id="b-pct">0%</span>
+              </div>
+              <div class="w-full bg-gray-100 rounded-full h-3 overflow-hidden">
+                <div id="b-bar" class="h-3 rounded-full transition-all duration-500" style="width:0%"></div>
+              </div>
+            </div>
+            <div id="budget-warning" class="hidden mt-3 p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-600 font-medium">
+              ⚠️ Pengeluaran bulan ini telah melebihi anggaran yang ditetapkan!
+            </div>
+            <div id="budget-ok" class="hidden mt-3 p-3 bg-green-50 border border-green-200 rounded-xl text-xs text-green-700 font-medium">
+              ✅ Pengeluaran masih dalam batas anggaran.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== SECTION: INSIGHTS ===== -->
+      <section id="section-insights" class="p-6 space-y-6 hidden">
+
+        <!-- Month filter -->
+        <div class="flex flex-wrap gap-3 items-center">
+          <label class="text-sm font-medium text-gray-600">Tampilkan bulan:</label>
+          <input type="month" id="insights-month" class="input-field text-sm px-3 py-1.5" />
+          <button onclick="resetInsightsMonth()" class="text-xs text-green-600 hover:text-green-800 font-medium">Reset (Semua)</button>
+        </div>
+
+        <div id="insights-container" class="space-y-4">
+          <!-- Filled by JS -->
+        </div>
+        <div id="insights-empty" class="bg-white rounded-2xl p-10 border border-gray-100 shadow-sm text-center text-gray-400 text-sm hidden">
+          <svg class="w-10 h-10 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+          Tambahkan transaksi terlebih dahulu untuk melihat insights.
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
